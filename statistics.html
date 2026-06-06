@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>数据统计 - 高血压管理平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui; background: #F5F7FA; padding: 24px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: white; border-radius: 16px; padding: 20px; margin-bottom: 24px; }
+        .card-header { font-size: 20px; font-weight: 700; margin-bottom: 16px; border-bottom: 1px solid #EDF2F7; padding-bottom: 12px; }
+        .back-btn { display: inline-block; margin-bottom: 20px; color: #2563EB; text-decoration: none; }
+        .chart-container { height: 300px; position: relative; margin-top: 20px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <a href="javascript:history.back()" class="back-btn"><i class="fas fa-arrow-left"></i> 返回工作台</a>
+    <div class="card">
+        <div class="card-header"><i class="fas fa-chart-line"></i> 血压达标率趋势（最近6个月）</div>
+        <div class="chart-container"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="card">
+        <div class="card-header"><i class="fas fa-user-plus"></i> 患者增长趋势（最近6个月）</div>
+        <div class="chart-container"><canvas id="growthChart"></canvas></div>
+    </div>
+</div>
+<script>
+    const API_BASE = 'http://localhost:3000';
+    let trendChart, growthChart;
+    async function loadTrend() {
+        const res = await fetch(`${API_BASE}/api/statistics/trend`);
+        const data = await res.json();
+        const labels = data.map(d => d.monthLabel);
+        const rates = data.map(d => d.controlledRate);
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        if (trendChart) trendChart.destroy();
+        trendChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{ label: '达标率 (%)', data: rates, borderColor: '#10B981', tension: 0.3, fill: false }]
+            },
+            options: { responsive: true, maintainAspectRatio: true, scales: { y: { min: 0, max: 100 } } }
+        });
+    }
+    async function loadGrowth() {
+        const res = await fetch(`${API_BASE}/api/statistics/patient-growth`);
+        const data = await res.json();
+        const labels = data.map(d => d.monthLabel);
+        const counts = data.map(d => d.newPatients);
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        if (growthChart) growthChart.destroy();
+        growthChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{ label: '新患者数', data: counts, backgroundColor: '#2563EB' }]
+            },
+            options: { responsive: true, maintainAspectRatio: true }
+        });
+    }
+    loadTrend();
+    loadGrowth();
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>患者详情 - 高血压管理平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, sans-serif; background: #F5F7FA; padding: 24px; color: #1F2937; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .back-btn { display: inline-flex; align-items: center; gap: 8px; background: white; border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px 16px; cursor: pointer; margin-bottom: 20px; text-decoration: none; color: #374151; }
+        .back-btn:hover { background: #F3F4F6; }
+        .card { background: white; border-radius: 16px; margin-bottom: 24px; border: 1px solid #EDF2F7; }
+        .card-header { padding: 16px 24px; border-bottom: 1px solid #EDF2F7; font-size: 18px; font-weight: 700; background: #FAFAFA; }
+        .card-body { padding: 20px 24px; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+        .info-label { font-size: 13px; color: #6B7280; margin-bottom: 4px; }
+        .info-value { font-size: 16px; font-weight: 500; }
+        .chart-container { height: 350px; position: relative; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 8px; text-align: left; border-bottom: 1px solid #EDF2F7; }
+        th { color: #6B7280; font-weight: 600; }
+        .loading { text-align: center; padding: 40px; color: #6B7280; }
+        .error { color: #DC2626; background: #FEF2F2; padding: 16px; border-radius: 12px; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <a href="javascript:history.back()" class="back-btn"><i class="fas fa-arrow-left"></i> 返回工作台</a>
+    <div class="card"><div class="card-header"><i class="fas fa-user-circle"></i> 患者基本信息</div><div class="card-body"><div class="info-grid" id="patientInfo"><div class="loading">加载中...</div></div></div></div>
+    <div class="card"><div class="card-header"><i class="fas fa-chart-line"></i> 血压趋势图（最近30天）</div><div class="card-body"><div class="chart-container"><canvas id="bpChart"></canvas></div></div></div>
+    <div class="card"><div class="card-header"><i class="fas fa-phone-alt"></i> 历史随访记录</div><div class="card-body"><table id="followupTable"><thead><tr><th>时间</th><th>内容</th></tr></thead><tbody><tr><td colspan="2" class="loading">加载中...</td></tr></tbody></table></div></div>
+    <div class="card"><div class="card-header"><i class="fas fa-notes-medical"></i> 干预记录</div><div class="card-body"><table id="interventionTable"><thead><tr><th>时间</th><th>内容</th></tr></thead><tbody><tr><td colspan="2" class="loading">加载中...</td></tr></tbody></table></div></div>
+</div>
+<script>
+    const API_BASE = 'http://localhost:3000';
+    const urlParams = new URLSearchParams(window.location.search);
+    const patientId = urlParams.get('id');
+    console.log('URL参数 id:', patientId);
+
+    if (!patientId) {
+        document.body.innerHTML = '<div class="container"><div class="card"><div class="card-body error">错误：未提供患者ID，请从工作台点击患者名或查看按钮进入。</div></div></div>';
+        throw new Error('缺少患者ID');
+    }
+
+    // 显示错误信息到页面
+    function showError(msg) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'card error';
+        errorDiv.innerHTML = `<div class="card-body">${msg}</div>`;
+        document.querySelector('.container').prepend(errorDiv);
+    }
+
+    async function loadPatientInfo() {
+        const url = `${API_BASE}/api/patients/${patientId}`;
+        console.log('请求URL:', url);
+        const res = await fetch(url);
+        if (!res.ok) {
+            const text = await res.text();
+            console.error('API错误响应:', text);
+            showError(`获取患者信息失败 (${res.status})。请确认后端服务正常，且患者ID ${patientId} 存在。`);
+            throw new Error('患者不存在');
+        }
+        const patient = await res.json();
+        const formatDate = (d) => d ? new Date(d).toLocaleDateString('zh-CN') : '未记录';
+        document.getElementById('patientInfo').innerHTML = `
+            <div class="info-item"><div class="info-label">姓名</div><div class="info-value">${patient.name}</div></div>
+            <div class="info-item"><div class="info-label">性别</div><div class="info-value">${patient.gender || '未记录'}</div></div>
+            <div class="info-item"><div class="info-label">电话</div><div class="info-value">${patient.phone || '未记录'}</div></div>
+            <div class="info-item"><div class="info-label">出生日期</div><div class="info-value">${formatDate(patient.birth_date)}</div></div>
+            <div class="info-item"><div class="info-label">诊断日期</div><div class="info-value">${formatDate(patient.diagnosis_date)}</div></div>
+            <div class="info-item"><div class="info-label">建档日期</div><div class="info-value">${formatDate(patient.created_at)}</div></div>
+        `;
+    }
+
+    let bpChart = null;
+    async function loadBloodPressureChart() {
+        const res = await fetch(`${API_BASE}/api/blood_pressures/${patientId}`);
+        if (!res.ok) { console.error('血压数据加载失败'); return; }
+        const data = await res.json();
+        if (!data.length) {
+            document.querySelector('#bpChart').parentElement.innerHTML = '<div class="loading">暂无血压记录</div>';
+            return;
+        }
+        const records = data.slice(-30);
+        const ctx = document.getElementById('bpChart').getContext('2d');
+        if (bpChart) bpChart.destroy();
+        bpChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: records.map(r => r.date),
+                datasets: [
+                    { label: '收缩压 (mmHg)', data: records.map(r => r.systolic), borderColor: '#DC2626', tension: 0.3, fill: true, backgroundColor: 'rgba(220,38,38,0.1)' },
+                    { label: '舒张压 (mmHg)', data: records.map(r => r.diastolic), borderColor: '#2563EB', tension: 0.3, fill: true, backgroundColor: 'rgba(37,99,235,0.1)' }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: true, scales: { y: { title: { display: true, text: '血压 (mmHg)' }, min: 50, max: 200 } } }
+        });
+    }
+
+    async function loadFollowups() {
+        const res = await fetch(`${API_BASE}/api/followups/${patientId}`);
+        const records = await res.json();
+        const followups = records.filter(r => r.content && r.content.includes('随访记录'));
+        const tbody = document.querySelector('#followupTable tbody');
+        if (!followups.length) { tbody.innerHTML = '<tr><td colspan="2">暂无随访记录</td></tr>'; return; }
+        tbody.innerHTML = followups.map(f => `<tr><td>${new Date(f.created_at).toLocaleString()}</td><td>${f.content.replace('随访记录：', '')}</td></tr>`).join('');
+    }
+
+    async function loadInterventions() {
+        const res = await fetch(`${API_BASE}/api/followups/${patientId}`);
+        const records = await res.json();
+        const interventions = records.filter(r => r.content && !r.content.includes('随访记录') && !r.content.includes('依从性评估'));
+        const tbody = document.querySelector('#interventionTable tbody');
+        if (!interventions.length) { tbody.innerHTML = '<tr><td colspan="2">暂无干预记录</td></tr>'; return; }
+        tbody.innerHTML = interventions.map(i => `<tr><td>${new Date(i.created_at).toLocaleString()}</td><td>${i.content}</td></tr>`).join('');
+    }
+
+    (async function init() {
+        try {
+            await loadPatientInfo();
+            await loadBloodPressureChart();
+            await loadFollowups();
+            await loadInterventions();
+        } catch (err) {
+            console.error('初始化错误:', err);
+            showError('加载失败：' + err.message);
+        }
+    })();
+</script>
+</body>
+</html>

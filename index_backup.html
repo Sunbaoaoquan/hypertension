@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高血压患者综合管理平台</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #F5F7FA; color: #1F2937; height: 100vh; overflow: hidden; }
+    .app-shell { display: flex; height: 100vh; }
+    .sidebar { width: 260px; background: white; border-right: 1px solid #E5E7EB; padding: 24px 16px; flex-shrink: 0; }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; font-weight: 800; }
+    .brand-icon { background: #EAF2FF; padding: 10px; border-radius: 12px; color: #2563EB; }
+    .nav-list { list-style: none; flex: 1; }
+    .nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; background: transparent; border: none; border-radius: 10px; cursor: pointer; color: #4B5563; }
+    .nav-btn.active { background: #EAF2FF; color: #2563EB; font-weight: 600; }
+    .sidebar-footer { margin-top: auto; padding: 16px; background: #F9FAFB; border-radius: 12px; font-size: 12px; color: #6B7280; }
+    .main { flex: 1; overflow-y: auto; padding: 24px 28px; }
+    .topbar { display: flex; justify-content: space-between; margin-bottom: 24px; }
+    .greeting h1 { font-size: 28px; margin-bottom: 6px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 18px; margin-bottom: 28px; }
+    .metric-card { background: white; border-radius: 16px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .metric-title { display: flex; align-items: center; gap: 8px; color: #6B7280; font-size: 14px; margin-bottom: 16px; }
+    .metric-value { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+    .change { font-size: 13px; }
+    .change.up { color: #DC2626; }
+    .change.down { color: #059669; }
+    .content-grid { display: grid; grid-template-columns: 1fr 0.9fr; gap: 20px; margin-bottom: 20px; }
+    .lower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: white; border-radius: 16px; border: 1px solid #EDF2F7; overflow: hidden; }
+    .card-header { padding: 16px 20px 0; display: flex; justify-content: space-between; }
+    .card-title { display: flex; align-items: center; gap: 8px; }
+    .table-wrap { overflow-x: auto; padding: 0 20px 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 8px; text-align: left; border-bottom: 1px solid #EDF2F7; }
+    .tag { display: inline-block; padding: 4px 8px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .tag.high { background: #FEF2F2; color: #DC2626; }
+    .tag.medium { background: #FFF7ED; color: #D97706; }
+    .tag.low { background: #F3F4F6; color: #4B5563; }
+    .action-btn { background: #EFF6FF; border: none; padding: 6px 12px; border-radius: 8px; color: #2563EB; cursor: pointer; }
+    .trend-body { padding: 0 20px 20px; }
+    .warning-summary { background: #FEF2F2; padding: 14px; border-radius: 12px; display: flex; justify-content: space-between; margin-bottom: 20px; }
+    .progress-list { display: flex; flex-direction: column; gap: 12px; }
+    .progress-row { display: flex; align-items: center; gap: 12px; }
+    .progress-label { width: 110px; font-size: 14px; }
+    .progress-track { flex: 1; height: 8px; background: #E5E7EB; border-radius: 10px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 10px; }
+    .progress-fill.green { background: #10B981; }
+    .progress-fill.red { background: #EF4444; }
+    .progress-fill.orange { background: #F97316; }
+    .progress-value { width: 100px; text-align: right; font-size: 13px; }
+    .patient-list { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+    .patient-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #EDF2F7; }
+    .quick-grid { padding: 0 20px 20px; display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; }
+    .quick-btn { background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; }
+    .quick-btn i { font-size: 24px; color: #2563EB; }
+    .message-list { padding: 0 20px 20px; }
+    .message-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EDF2F7; }
+    .message-icon { width: 32px; height: 32px; background: #EFF6FF; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index:1000; }
+    .modal-content { background: white; border-radius: 20px; width: 90%; max-width: 500px; padding: 24px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #E5E7EB; border-radius: 8px; }
+    .btn-primary { background: #2563EB; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; }
+    .btn-secondary { background: #F3F4F6; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-icon"><i class="fas fa-heartbeat"></i></div><span>高血压患者<br>综合管理平台</span></div>
+    <ul class="nav-list"><li><button class="nav-btn active"><i class="fas fa-house-medical"></i><span>工作台</span></button></li>
+    <li><button class="nav-btn"><i class="fas fa-hospital-user"></i><span>患者管理</span></button></li>
+    <li><button class="nav-btn"><i class="fas fa-clipboard-check"></i><span>随访管理</span></button></li>
+    <li><button class="nav-btn"><i class="fas fa-heart-pulse"></i><span>血压监测</span></button></li>
+    <li><button class="nav-btn"><i class="fas fa-notes-medical"></i><span>评估与干预</span></button></li>
+    <li><button class="nav-btn"><i class="fas fa-book-medical"></i><span>健康宣教</span></button></li>
+    <li><button class="nav-btn"><i class="fas fa-chart-line"></i><span>数据统计</span></button></li>
+    <li><button class="nav-btn"><i class="fas fa-gear"></i><span>系统设置</span></button></li></ul>
+    <div class="sidebar-footer"><strong>社区护理站</strong><br>今日值班 08:00-17:30</div>
+  </aside>
+  <main class="main">
+    <div class="topbar"><div class="greeting"><h1>您好，张护士</h1><div class="date-line"><i class="far fa-calendar-days"></i><span id="todayText"></span></div></div>
+    <div><button class="action-btn" onclick="alert('消息中心')"><i class="far fa-bell"></i> 消息</button></div></div>
+    <div class="metric-grid">
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-phone-volume"></i>今日随访患者</div><div class="metric-value">0<span>人</span></div><div class="change up">较昨日 +0</div></div>
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-triangle-exclamation"></i>血压未达标患者</div><div class="metric-value">0<span>人</span></div><div class="change up">较昨日 +0</div></div>
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-calendar-xmark"></i>7天未测量患者</div><div class="metric-value">0<span>人</span></div><div class="change down">较昨日 -0</div></div>
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-user-nurse"></i>需要干预患者</div><div class="metric-value">0<span>人</span></div><div class="change up">较昨日 +0</div></div>
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-user-plus"></i>今日新登记患者</div><div class="metric-value">0<span>人</span></div><div class="change up">较昨日 +0</div></div>
+    </div>
+    <div class="content-grid">
+      <div class="left-stack"><div class="card"><div class="card-header"><h2 class="card-title"><i class="fas fa-list-check"></i>待办事项</h2></div><div class="table-wrap"><table id="task-table"><thead><tr><th>时间</th><th>患者</th><th>类型</th><th>优先级</th><th>操作</th></tr></thead><tbody><tr><td colspan="5">加载中...</td></tr></tbody></table></div></div></div>
+      <div class="right-stack"><div class="card"><div class="card-header"><h2 class="card-title"><i class="fas fa-wave-square"></i>患者血压趋势预警</h2></div><div class="trend-body"><div class="warning-summary"><div><strong>未达标率 0%</strong><br><span>较上月 0%</span></div><i class="fas fa-heart-circle-exclamation" style="font-size:28px;color:#DC2626"></i></div><div class="progress-list"><div class="progress-row"><div class="progress-label">达标（<140/90）</div><div class="progress-track"><div class="progress-fill green"></div></div><div class="progress-value">0% (0人)</div></div><div class="progress-row"><div class="progress-label">未达标</div><div class="progress-track"><div class="progress-fill red"></div></div><div class="progress-value">0% (0人)</div></div><div class="progress-row"><div class="progress-label">高危（≥160/100）</div><div class="progress-track"><div class="progress-fill orange"></div></div><div class="progress-value">0% (0人)</div></div></div></div></div>
+      <div class="card"><div class="card-header"><h2 class="card-title"><i class="fas fa-user-clock"></i>近期血压持续偏高患者（Top5）</h2></div><div class="patient-list" id="top-patients-list">加载中...</div></div></div>
+    </div>
+    <div class="lower-grid">
+      <div class="card"><div class="card-header"><h2 class="card-title"><i class="fas fa-bolt"></i>快速入口</h2></div><div class="quick-grid"><button class="quick-btn" data-open="新增患者"><i class="fas fa-user-plus"></i><span>新增患者</span></button><button class="quick-btn" data-open="患者随访"><i class="fas fa-phone"></i><span>患者随访</span></button><button class="quick-btn" data-open="血压录入"><i class="fas fa-keyboard"></i><span>血压录入</span></button><button class="quick-btn" data-open="随访计划"><i class="fas fa-calendar-plus"></i><span>随访计划</span></button><button class="quick-btn" data-open="干预方案库"><i class="fas fa-file-medical"></i><span>干预方案库</span></button></div></div>
+      <div class="card"><div class="card-header"><h2 class="card-title"><i class="fas fa-message"></i>系统消息</h2></div><div class="message-list" id="message-list">加载中...</div></div>
+    </div>
+  </main>
+</div>
+<div id="taskModal" class="modal"><div class="modal-content"><div class="modal-header"><h3 id="modalTitle">处理任务</h3><span class="close" onclick="closeModal('taskModal')">&times;</span></div><div id="modalForm"></div><div class="modal-buttons"><button class="btn-secondary" onclick="closeModal('taskModal')">取消</button><button id="modalConfirm" class="btn-primary">确认</button></div></div></div>
+<div id="addPatientModal" class="modal"><div class="modal-content"><div class="modal-header"><h3>新增患者</h3><span class="close" onclick="closeModal('addPatientModal')">&times;</span></div><div><div class="form-group"><label>姓名*</label><input id="patName"></div><div class="form-group"><label>电话</label><input id="patPhone"></div><div class="form-group"><label>性别</label><select id="patGender"><option>男</option><option>女</option></select></div><div class="form-group"><label>出生日期</label><input type="date" id="patBirth"></div><div class="form-group"><label>诊断日期</label><input type="date" id="patDiag"></div></div><div class="modal-buttons"><button class="btn-secondary" onclick="closeModal('addPatientModal')">取消</button><button id="addPatientConfirm" class="btn-primary">保存</button></div></div></div>
+<div id="bpModal" class="modal"><div class="modal-content"><div class="modal-header"><h3>录入血压</h3><span class="close" onclick="closeModal('bpModal')">&times;</span></div><div><div class="form-group"><label>患者ID</label><input id="bpPatientId" placeholder="请输入患者ID"></div><div class="form-group"><label>收缩压 (mmHg)</label><input id="bpSystolic" type="number"></div><div class="form-group"><label>舒张压 (mmHg)</label><input id="bpDiastolic" type="number"></div></div><div class="modal-buttons"><button class="btn-secondary" onclick="closeModal('bpModal')">取消</button><button id="bpConfirm" class="btn-primary">确认</button></div></div></div>
+<script>
+const API_BASE = 'http://localhost:3000';
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function setToday() { const now=new Date(); const y=now.getFullYear(),m=String(now.getMonth()+1).padStart(2,'0'),d=String(now.getDate()).padStart(2,'0'); const week=['星期日','星期一','星期二','星期三','星期四','星期五','星期六']; document.getElementById('todayText').innerText=`今天是 ${y}-${m}-${d} ${week[now.getDay()]}`; }
+async function loadStats() { const res=await fetch(`${API_BASE}/api/stats`); const data=await res.json(); const cards=document.querySelectorAll('.metric-card'); cards[0].querySelector('.metric-value').innerHTML=data.followupToday+'<span>人</span>'; cards[1].querySelector('.metric-value').innerHTML=data.uncontrolledCount+'<span>人</span>'; cards[2].querySelector('.metric-value').innerHTML=data.notMeasuredCount+'<span>人</span>'; cards[3].querySelector('.metric-value').innerHTML=data.needIntervention+'<span>人</span>'; cards[4].querySelector('.metric-value').innerHTML=data.newToday+'<span>人</span>'; }
+async function loadTasks() { const res=await fetch(`${API_BASE}/api/tasks`); const tasks=await res.json(); const tbody=document.querySelector('#task-table tbody'); if(!tasks.length){tbody.innerHTML='<tr><td colspan="5">暂无待办任务</td></tr>'; return;} tbody.innerHTML=''; tasks.forEach(task=>{const row=tbody.insertRow(); row.insertCell(0).innerText=task.scheduled_time; row.insertCell(1).innerText=task.patient; row.insertCell(2).innerText=task.task_type; const pc=task.priority==='高'?'high':(task.priority==='中'?'medium':'low'); row.insertCell(3).innerHTML=`<span class="tag ${pc}">${task.priority}</span>`; const btnCell=row.insertCell(4); const btn=document.createElement('button'); btn.className='action-btn'; let btnText='处理'; if(task.task_type==='随访') btnText='去随访'; else if(task.task_type==='血压未达标提醒') btnText='去处理'; else if(task.task_type==='依从性评估') btnText='去评估'; else if(task.task_type==='未测量提醒') btnText='去联系'; else if(task.task_type==='复诊提醒') btnText='去提醒'; btn.innerText=btnText; btn.onclick=()=>openTaskModal(task); btnCell.appendChild(btn);}); }
+function openTaskModal(task){ const modal=document.getElementById('taskModal'); document.getElementById('modalTitle').innerText=`处理任务：${task.task_type} - ${task.patient}`; const formDiv=document.getElementById('modalForm'); formDiv.innerHTML=''; if(task.task_type==='随访'){ formDiv.innerHTML=`<div class="form-group"><label>收缩压 (mmHg)</label><input type="number" id="systolic" required></div><div class="form-group"><label>舒张压 (mmHg)</label><input type="number" id="diastolic" required></div><div class="form-group"><label>随访备注</label><textarea id="notes"></textarea></div>`; } else if(task.task_type==='血压未达标提醒'){ formDiv.innerHTML=`<div class="form-group"><label>干预措施</label><textarea id="intervention" required></textarea></div>`; } else if(task.task_type==='依从性评估'){ formDiv.innerHTML=`<div class="form-group"><label>依从性评分 (0-100)</label><input type="number" id="score" min="0" max="100" required></div><div class="form-group"><label>备注</label><textarea id="notes"></textarea></div>`; } else { formDiv.innerHTML=`<p>确认完成该提醒？</p>`; } modal.style.display='flex'; document.getElementById('modalConfirm').onclick=async()=>{ let extraData={}; if(task.task_type==='随访'){ const sys=document.getElementById('systolic').value; const dia=document.getElementById('diastolic').value; const notes=document.getElementById('notes').value; if(!sys||!dia) return alert('请填写血压值'); extraData={systolic:sys, diastolic:dia, notes}; } else if(task.task_type==='血压未达标提醒'){ const intervention=document.getElementById('intervention').value; if(!intervention) return alert('请填写干预措施'); extraData={intervention}; } else if(task.task_type==='依从性评估'){ const score=document.getElementById('score').value; const notes=document.getElementById('notes').value; if(!score) return alert('请填写评分'); extraData={score, notes}; } const res=await fetch(`${API_BASE}/api/tasks/${task.id}/complete`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({extraData})}); if(res.ok){ alert('任务已完成'); closeModal('taskModal'); loadDashboard(); } else alert('操作失败'); }; }
+async function loadTrend(){ const res=await fetch(`${API_BASE}/api/trend`); const data=await res.json(); document.querySelector('.warning-summary strong').innerHTML=`未达标率 ${data.uncontrolledPercent+data.highRiskPercent}% <i class="fas fa-arrow-up"></i>`; document.querySelector('.progress-fill.green').style.width=`${data.controlledPercent}%`; document.querySelector('.progress-fill.red').style.width=`${data.uncontrolledPercent}%`; document.querySelector('.progress-fill.orange').style.width=`${data.highRiskPercent}%`; document.querySelector('.progress-list .progress-row:first-child .progress-value').innerHTML=`达标（<140/90） ${data.controlledPercent}% (${data.controlledCount}人)`; document.querySelector('.progress-list .progress-row:nth-child(2) .progress-value').innerHTML=`未达标 ${data.uncontrolledPercent}% (${data.uncontrolledCount}人)`; document.querySelector('.progress-list .progress-row:nth-child(3) .progress-value').innerHTML=`高危（≥160/100） ${data.highRiskPercent}% (${data.highRiskCount}人)`; }
+async function loadTopPatients(){ const res=await fetch(`${API_BASE}/api/patients/top-uncontrolled`); const patients=await res.json(); const container=document.getElementById('top-patients-list'); if(!patients.length){container.innerHTML='暂无数据'; return;} container.innerHTML=''; patients.forEach(p=>{const div=document.createElement('div'); div.className='patient-item'; div.innerHTML=`<div><i class="fas fa-triangle-exclamation"></i> ${p.name}</div><div>${p.bp}</div><button class="action-btn" onclick="alert('查看患者: ${p.name}')">查看</button>`; container.appendChild(div);}); }
+async function loadMessages(){ const res=await fetch(`${API_BASE}/api/messages`); const messages=await res.json(); const container=document.getElementById('message-list'); if(!messages.length){container.innerHTML='暂无消息'; return;} container.innerHTML=''; messages.forEach(m=>{const div=document.createElement('div'); div.className='message-item'; div.innerHTML=`<div class="message-icon"><i class="fas fa-bell"></i></div><div class="message-text">${m.content}</div><div class="message-time">${m.time}</div>`; container.appendChild(div);}); }
+async function loadDashboard(){ await loadStats(); await loadTasks(); await loadTrend(); await loadTopPatients(); await loadMessages(); }
+async function addPatient(){ const name=document.getElementById('patName').value; const phone=document.getElementById('patPhone').value; const gender=document.getElementById('patGender').value; const birthDate=document.getElementById('patBirth').value; const diagnosisDate=document.getElementById('patDiag').value; if(!name) return alert('姓名必填'); const res=await fetch(`${API_BASE}/api/patients`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,phone,gender,birthDate,diagnosisDate})}); if(res.ok){alert('患者添加成功'); closeModal('addPatientModal'); loadDashboard();} else alert('添加失败'); }
+async function addBloodPressure(){ const patientId=document.getElementById('bpPatientId').value; const systolic=document.getElementById('bpSystolic').value; const diastolic=document.getElementById('bpDiastolic').value; if(!patientId||!systolic||!diastolic) return alert('请填写完整'); const res=await fetch(`${API_BASE}/api/blood-pressure`,{method:'POST',headers:{'Content-Type':'application/json'}body: JSON.stringify({patientId:pid, systolic:sys, diastolic:dia})}); if(res.ok){alert('血压录入成功'); closeModal('bpModal'); loadDashboard();} else alert('录入失败'); }
+function bindQuickButtons(){ document.querySelectorAll('.quick-btn').forEach(btn=>{const action=btn.dataset.open; if(action==='新增患者') btn.onclick=()=>document.getElementById('addPatientModal').style.display='flex'; else if(action==='血压录入') btn.onclick=()=>document.getElementById('bpModal').style.display='flex'; else btn.onclick=()=>alert(`打开：${action}`);}); document.getElementById('addPatientConfirm').onclick=addPatient; document.getElementById('bpConfirm').onclick=addBloodPressure; }
+document.querySelectorAll('.nav-btn').forEach(btn=>{btn.onclick=()=>alert('功能开发中');});
+window.onload=()=>{setToday(); loadDashboard(); bindQuickButtons();};
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>患者管理 - 高血压管理平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui; background: #F5F7FA; padding: 24px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: white; border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .card-header { font-size: 20px; font-weight: 700; margin-bottom: 16px; border-bottom: 1px solid #EDF2F7; padding-bottom: 12px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #EDF2F7; }
+        th { color: #6B7280; font-weight: 600; }
+        .btn { background: #EFF6FF; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; margin-right: 6px; }
+        .btn-danger { background: #FEF2F2; color: #DC2626; }
+        .back-btn { display: inline-block; margin-bottom: 20px; color: #2563EB; text-decoration: none; }
+        .filter { margin-bottom: 16px; }
+        .filter input { padding: 8px; border: 1px solid #E5E7EB; border-radius: 8px; width: 200px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <a href="javascript:history.back()" class="back-btn"><i class="fas fa-arrow-left"></i> 返回工作台</a>
+    <div class="card">
+        <div class="card-header"><i class="fas fa-users"></i> 患者列表 <button class="btn" onclick="location.reload()" style="float:right;"><i class="fas fa-sync-alt"></i> 刷新</button></div>
+        <div class="filter"><input type="text" id="searchInput" placeholder="按姓名筛选..." onkeyup="filterTable()"></div>
+        <table id="patient-table">
+            <thead>
+                <tr><th>ID</th><th>姓名</th><th>电话</th><th>性别</th><th>出生日期</th><th>诊断日期</th><th>操作</th>
+            </thead>
+            <tbody><tr><td colspan="7">加载中...</td></tr>
+        </table>
+    </div>
+</div>
+<script>
+    const API_BASE = 'http://localhost:3000';
+    let patientsData = [];
+
+    async function loadPatients() {
+        const res = await fetch(`${API_BASE}/api/patients`);
+        if (!res.ok) {
+            alert('加载患者列表失败');
+            return;
+        }
+        patientsData = await res.json();
+        renderTable();
+    }
+
+    function renderTable() {
+        const tbody = document.querySelector('#patient-table tbody');
+        if (!patientsData.length) {
+            tbody.innerHTML = '<tr><td colspan="7">暂无患者</td></tr>';
+            return;
+        }
+        // 筛选
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        let filtered = patientsData;
+        if (search) {
+            filtered = patientsData.filter(p => p.name.toLowerCase().includes(search));
+        }
+        tbody.innerHTML = '';
+        filtered.forEach(p => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = p.id;
+            row.insertCell(1).innerHTML = `<a href="patient-detail.html?id=${p.id}">${p.name}</a>`;
+            row.insertCell(2).innerText = p.phone || '-';
+            row.insertCell(3).innerText = p.gender || '-';
+            row.insertCell(4).innerText = p.birth_date ? new Date(p.birth_date).toLocaleDateString() : '-';
+            row.insertCell(5).innerText = p.diagnosis_date ? new Date(p.diagnosis_date).toLocaleDateString() : '-';
+            const actionCell = row.insertCell(6);
+            const viewBtn = document.createElement('button');
+            viewBtn.innerText = '查看详情';
+            viewBtn.className = 'btn';
+            viewBtn.onclick = () => location.href = `patient-detail.html?id=${p.id}`;
+            actionCell.appendChild(viewBtn);
+            const delBtn = document.createElement('button');
+            delBtn.innerText = '删除';
+            delBtn.className = 'btn btn-danger';
+            delBtn.onclick = () => deletePatient(p.id, p.name);
+            actionCell.appendChild(delBtn);
+        });
+    }
+
+    async function deletePatient(id, name) {
+        if (!confirm(`确定要删除患者“${name}”吗？\n删除后该患者的所有血压记录、任务、随访记录等都将被删除，且不可恢复。`)) {
+            return;
+        }
+        const res = await fetch(`${API_BASE}/api/patients/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+            alert('删除成功');
+            loadPatients(); // 重新加载列表
+        } else {
+            const err = await res.json();
+            alert('删除失败：' + (err.error || '未知错误'));
+        }
+    }
+
+    function filterTable() {
+        renderTable();
+    }
+
+    loadPatients();
+</script>
+</body>
+</html>

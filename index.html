@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高血压患者综合管理平台</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    :root {
+      --bg: #F5F7FA;
+      --card: #FFFFFF;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --line: #E5E7EB;
+      --primary: #2563EB;
+      --primary-soft: #EAF2FF;
+      --primary-light: #F3F7FF;
+      --red: #DC2626;
+      --red-soft: #FEF2F2;
+      --green: #059669;
+      --green-soft: #ECFDF5;
+      --orange: #D97706;
+      --orange-soft: #FFF7ED;
+      --gray-soft: #F3F4F6;
+      --shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+      --shadow-hover: 0 16px 36px rgba(31, 41, 55, 0.13);
+      --radius: 12px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* 侧边栏 */
+    .sidebar {
+      width: 260px;
+      background: white;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand-icon {
+      background: var(--primary-soft);
+      padding: 10px;
+      border-radius: 12px;
+      color: var(--primary);
+    }
+
+    .nav-list {
+      list-style: none;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+      color: #4B5563;
+      transition: all 0.2s;
+    }
+
+    .nav-btn i {
+      width: 20px;
+    }
+
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-btn:hover:not(.active) {
+      background: #F3F4F6;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 16px 12px;
+      background: #F9FAFB;
+      border-radius: 12px;
+      font-size: 12px;
+      color: #6B7280;
+    }
+
+    /* 主内容区 */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .greeting h1 {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+
+    .date-line {
+      color: #6B7280;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .icon-btn, .profile {
+      background: white;
+      border: 1px solid #E5E7EB;
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 指标卡片 */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .metric-card {
+      background: white;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .metric-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #6B7280;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .metric-value {
+      font-size: 32px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .change {
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .change.up { color: #DC2626; }
+    .change.down { color: #059669; }
+
+    /* 内容网格 */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr 0.9fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .left-stack, .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      border: 1px solid #EDF2F7;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: var(--shadow);
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .card-header {
+      padding: 16px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      padding: 0 20px 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px 8px;
+      text-align: left;
+      border-bottom: 1px solid #EDF2F7;
+    }
+
+    th {
+      color: #6B7280;
+      font-weight: 600;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tag.high { background: #FEF2F2; color: #DC2626; }
+    .tag.medium { background: #FFF7ED; color: #D97706; }
+    .tag.low { background: #F3F4F6; color: #4B5563; }
+
+    .action-btn {
+      background: #EFF6FF;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      color: #2563EB;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .link-btn {
+      background: transparent;
+      border: none;
+      color: #2563EB;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .trend-body {
+      padding: 0 20px 20px;
+    }
+
+    .warning-summary {
+      background: #FEF2F2;
+      padding: 14px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .progress-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-label {
+      width: 110px;
+      font-size: 14px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: #E5E7EB;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 10px;
+    }
+
+    .progress-fill.green { background: #10B981; width: 0%; }
+    .progress-fill.red { background: #EF4444; width: 0%; }
+    .progress-fill.orange { background: #F97316; width: 0%; }
+
+    .progress-value {
+      width: 100px;
+      text-align: right;
+      font-size: 13px;
+    }
+
+    .patient-list {
+      padding: 0 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .patient-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #EDF2F7;
+    }
+
+    .quick-grid {
+      padding: 0 20px 20px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    .quick-btn {
+      background: #F9FAFB;
+      border: 1px solid #E5E7EB;
+      border-radius: 12px;
+      padding: 16px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .quick-btn i {
+      font-size: 24px;
+      color: #2563EB;
+    }
+
+    .quick-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      box-shadow: 0 12px 24px rgba(37,99,235,0.14);
+    }
+
+    .message-list {
+      padding: 0 20px 20px;
+    }
+
+    .message-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #EDF2F7;
+    }
+
+    .message-icon {
+      width: 32px;
+      height: 32px;
+      background: #EFF6FF;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #2563EB;
+    }
+
+    .message-text {
+      flex: 1;
+      font-size: 14px;
+    }
+
+    .message-time {
+      font-size: 12px;
+      color: #9CA3AF;
+    }
+
+    /* 模态框 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 20px;
+      width: 90%;
+      max-width: 500px;
+      padding: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #E5E7EB;
+      border-radius: 8px;
+    }
+
+    .modal-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .btn-primary {
+      background: #2563EB;
+      color: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #F3F4F6;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 1000px) {
+      .metric-grid { grid-template-columns: repeat(2,1fr); }
+      .content-grid, .lower-grid { grid-template-columns: 1fr; }
+      .sidebar { width: 80px; padding: 16px 8px; }
+      .sidebar .brand span:last-child, .sidebar-footer { display: none; }
+      .nav-btn span { display: none; }
+      .nav-btn i { margin: 0 auto; }
+      .quick-grid { grid-template-columns: repeat(2,1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon"><i class="fas fa-heartbeat"></i></div>
+      <span>高血压患者<br>综合管理平台</span>
+    </div>
+    <ul class="nav-list">
+      <li><button class="nav-btn active"><i class="fas fa-house-medical"></i><span>工作台</span></button></li>
+      <li><button class="nav-btn"><i class="fas fa-hospital-user"></i><span>患者管理</span></button></li>
+      <li><button class="nav-btn"><i class="fas fa-clipboard-check"></i><span>随访管理</span></button></li>
+      <li><button class="nav-btn"><i class="fas fa-heart-pulse"></i><span>血压监测</span></button></li>
+      <li><button class="nav-btn"><i class="fas fa-notes-medical"></i><span>评估与干预</span></button></li>
+      <li><button class="nav-btn"><i class="fas fa-book-medical"></i><span>健康宣教</span></button></li>
+      <li><button class="nav-btn"><i class="fas fa-chart-line"></i><span>数据统计</span></button></li>
+      <li><button class="nav-btn"><i class="fas fa-gear"></i><span>系统设置</span></button></li>
+    </ul>
+    <div class="sidebar-footer">
+      <strong>社区护理站</strong><br>
+      今日值班 08:00-17:30
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="greeting">
+        <h1>您好，张护士</h1>
+        <div class="date-line"><i class="far fa-calendar-days"></i><span id="todayText">加载中...</span></div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" onclick="alert('消息中心')"><i class="far fa-bell"></i></button>
+        <button class="profile" onclick="alert('个人中心')"><i class="far fa-user"></i> 张护士</button>
+      </div>
+    </div>
+
+    <!-- 指标卡片 -->
+    <div class="metric-grid">
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-phone-volume"></i>今日随访患者</div><div class="metric-value">0<span>人</span></div><div class="change up">较昨日 +0</div></div>
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-triangle-exclamation"></i>血压未达标患者</div><div class="metric-value">0<span>人</span></div><div class="change up">较昨日 +0</div></div>
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-calendar-xmark"></i>7天未测量患者</div><div class="metric-value">0<span>人</span></div><div class="change down">较昨日 -0</div></div>
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-user-nurse"></i>需要干预患者</div><div class="metric-value">0<span>人</span></div><div class="change up">较昨日 +0</div></div>
+      <div class="metric-card"><div class="metric-title"><i class="fas fa-user-plus"></i>今日新登记患者</div><div class="metric-value">0<span>人</span></div><div class="change up">较昨日 +0</div></div>
+    </div>
+
+    <div class="content-grid">
+      <div class="left-stack">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title"><i class="fas fa-list-check"></i>待办事项</h2><button class="link-btn" onclick="alert('全部待办')">查看全部 <i class="fas fa-chevron-right"></i></button></div>
+          <div class="table-wrap">
+            <table id="task-table">
+              <thead><tr><th>时间</th><th>患者</th><th>类型</th><th>优先级</th><th>操作</th></thead>
+              <tbody><tr><td colspan="5">加载中...</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="right-stack">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title"><i class="fas fa-wave-square"></i>患者血压趋势预警</h2></div>
+          <div class="trend-body">
+            <div class="warning-summary"><div><strong>未达标率 0% <i class="fas fa-arrow-up"></i></strong><br><span>较上月 0%</span></div><i class="fas fa-heart-circle-exclamation" style="font-size:28px;color:#DC2626"></i></div>
+            <div class="progress-list">
+              <div class="progress-row"><div class="progress-label">达标（<140/90）</div><div class="progress-track"><div class="progress-fill green"></div></div><div class="progress-value">0% (0人)</div></div>
+              <div class="progress-row"><div class="progress-label">未达标</div><div class="progress-track"><div class="progress-fill red"></div></div><div class="progress-value">0% (0人)</div></div>
+              <div class="progress-row"><div class="progress-label">高危（≥160/100）</div><div class="progress-track"><div class="progress-fill orange"></div></div><div class="progress-value">0% (0人)</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2 class="card-title"><i class="fas fa-user-clock"></i>近期血压持续偏高患者（Top5）</h2><button class="link-btn" onclick="alert('查看全部')">查看全部 <i class="fas fa-chevron-right"></i></button></div>
+          <div class="patient-list" id="top-patients-list">加载中...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lower-grid">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title"><i class="fas fa-bolt"></i>快速入口</h2></div>
+        <div class="quick-grid">
+          <button class="quick-btn" data-action="addPatient"><i class="fas fa-user-plus"></i><span>新增患者</span></button>
+          <button class="quick-btn" data-action="followup"><i class="fas fa-phone"></i><span>患者随访</span></button>
+          <button class="quick-btn" data-action="addBp"><i class="fas fa-keyboard"></i><span>血压录入</span></button>
+          <button class="quick-btn" data-action="plan"><i class="fas fa-calendar-plus"></i><span>随访计划</span></button>
+          <button class="quick-btn" data-action="library"><i class="fas fa-file-medical"></i><span>干预方案库</span></button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title"><i class="fas fa-message"></i>系统消息</h2></div>
+        <div class="message-list" id="message-list">加载中...</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 模态框 -->
+<div id="taskModal" class="modal"><div class="modal-content"><div class="modal-header"><h3 id="modalTitle">处理任务</h3><span class="close" onclick="closeModal('taskModal')">&times;</span></div><div id="modalForm"></div><div class="modal-buttons"><button class="btn-secondary" onclick="closeModal('taskModal')">取消</button><button id="modalConfirm" class="btn-primary">确认</button></div></div></div>
+<div id="addPatientModal" class="modal"><div class="modal-content"><h3>新增患者</h3><div class="form-group"><label>姓名*</label><input id="patName"></div><div class="form-group"><label>电话</label><input id="patPhone"></div><div class="form-group"><label>性别</label><select id="patGender"><option>男</option><option>女</option></select></div><div class="form-group"><label>出生日期</label><input type="date" id="patBirth"></div><div class="form-group"><label>诊断日期</label><input type="date" id="patDiag"></div><div class="modal-buttons"><button class="btn-secondary" onclick="closeModal('addPatientModal')">取消</button><button id="addPatientConfirm" class="btn-primary">保存</button></div></div></div>
+<div id="bpModal" class="modal"><div class="modal-content"><h3>录入血压</h3><div class="form-group"><label>患者ID</label><input id="bpPatientId" placeholder="请输入患者ID"></div><div class="form-group"><label>收缩压 (mmHg)</label><input id="bpSystolic" type="number"></div><div class="form-group"><label>舒张压 (mmHg)</label><input id="bpDiastolic" type="number"></div><div class="modal-buttons"><button class="btn-secondary" onclick="closeModal('bpModal')">取消</button><button id="bpConfirm" class="btn-primary">确认</button></div></div></div>
+<div id="followupModal" class="modal"><div class="modal-content"><h3>添加随访记录</h3><div class="form-group"><label>患者ID</label><input id="followupPatientId" placeholder="请输入患者ID"></div><div class="form-group"><label>随访内容</label><textarea id="followupContent" rows="4" placeholder="例如：血压120/80，遵医嘱服药，建议低盐饮食..."></textarea></div><div class="modal-buttons"><button class="btn-secondary" onclick="closeModal('followupModal')">取消</button><button id="saveFollowupBtn" class="btn-primary">保存</button></div></div></div>
+<div id="planModal" class="modal"><div class="modal-content" style="max-width:700px;"><h3>随访计划管理</h3><div id="plansList">加载中...</div><hr><h4>新增计划</h4><div class="form-group"><label>患者ID</label><input id="planPatientId" placeholder="患者ID"></div><div class="form-group"><label>计划名称</label><input id="planName" placeholder="如：出院后随访"></div><div class="form-group"><label>随访类型</label><select id="planType"><option>电话随访</option><option>门诊复诊</option><option>家庭访视</option></select></div><div class="form-group"><label>计划执行天数（距离诊断/上次随访的天数）</label><input id="planDays" type="number" placeholder="例如：3"></div><div class="form-group"><label>重复间隔（天，留空表示单次）</label><input id="planInterval" type="number" placeholder="可选"></div><div class="modal-buttons"><button class="btn-secondary" onclick="closeModal('planModal')">关闭</button><button id="savePlanBtn" class="btn-primary">保存计划</button></div></div></div>
+<div id="libraryModal" class="modal"><div class="modal-content" style="max-width:700px;"><h3>干预方案库</h3><div id="libraryList">加载中...</div><hr><h4>新增干预方案</h4><div class="form-group"><label>标题</label><input id="libTitle"></div><div class="form-group"><label>分类</label><select id="libCategory"><option>饮食指导</option><option>运动指导</option><option>用药指导</option><option>心理疏导</option><option>健康宣教</option></select></div><div class="form-group"><label>内容</label><textarea id="libContent" rows="3"></textarea></div><div class="modal-buttons"><button class="btn-secondary" onclick="closeModal('libraryModal')">关闭</button><button id="saveLibBtn" class="btn-primary">保存</button></div></div></div>
+
+<script>
+const API_BASE = 'http://localhost:3000';
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+function setToday(){ const d=new Date(); document.getElementById('todayText').innerText=`今天是 ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} 星期${'日一二三四五六'[d.getDay()]}`; }
+
+// 加载统计数据
+async function loadStats() {
+  const res = await fetch(`${API_BASE}/api/stats`);
+  const data = await res.json();
+  const cards = document.querySelectorAll('.metric-card');
+  cards[0].querySelector('.metric-value').innerHTML = data.followupToday + '<span>人</span>';
+  cards[1].querySelector('.metric-value').innerHTML = data.uncontrolledCount + '<span>人</span>';
+  cards[2].querySelector('.metric-value').innerHTML = data.notMeasuredCount + '<span>人</span>';
+  cards[3].querySelector('.metric-value').innerHTML = data.needIntervention + '<span>人</span>';
+  cards[4].querySelector('.metric-value').innerHTML = data.newToday + '<span>人</span>';
+}
+
+// 加载待办事项
+async function loadTasks() {
+  const res = await fetch(`${API_BASE}/api/tasks`);
+  const tasks = await res.json();
+  const tbody = document.querySelector('#task-table tbody');
+  if (!tasks.length) { tbody.innerHTML = '<tr><td colspan="5">暂无待办任务</td></tr>'; return; }
+  tbody.innerHTML = '';
+  tasks.forEach(task => {
+    const row = tbody.insertRow();
+    row.insertCell(0).innerText = task.scheduled_time;
+    row.insertCell(1).innerHTML = `<a href="patient-detail.html?id=${task.patient_id}" style="color:#2563EB; text-decoration:none;">${task.patient}</a>`;
+    row.insertCell(2).innerText = task.task_type;
+    const priorityClass = task.priority === '高' ? 'high' : (task.priority === '中' ? 'medium' : 'low');
+    row.insertCell(3).innerHTML = `<span class="tag ${priorityClass}">${task.priority}</span>`;
+    const btnCell = row.insertCell(4);
+    const btn = document.createElement('button');
+    btn.className = 'action-btn';
+    let btnText = '处理';
+    if (task.task_type === '随访') btnText = '去随访';
+    else if (task.task_type === '血压未达标提醒') btnText = '去处理';
+    else if (task.task_type === '依从性评估') btnText = '去评估';
+    else if (task.task_type === '未测量提醒') btnText = '去联系';
+    else if (task.task_type === '复诊提醒') btnText = '去提醒';
+    btn.innerText = btnText;
+    btn.onclick = () => openTaskModal(task);
+    btnCell.appendChild(btn);
+  });
+}
+
+function openTaskModal(task) {
+  const modal = document.getElementById('taskModal');
+  document.getElementById('modalTitle').innerText = `处理任务：${task.task_type} - ${task.patient}`;
+  const formDiv = document.getElementById('modalForm');
+  formDiv.innerHTML = '';
+  
+  if (task.task_type === '随访') {
+    formDiv.innerHTML = `
+      <div class="form-group"><label>收缩压 (mmHg)</label><input type="number" id="systolic" required></div>
+      <div class="form-group"><label>舒张压 (mmHg)</label><input type="number" id="diastolic" required></div>
+      <div class="form-group"><label>随访备注</label><textarea id="notes"></textarea></div>
+    `;
+  } else if (task.task_type === '血压未达标提醒') {
+    formDiv.innerHTML = `<div class="form-group"><label>干预措施</label><textarea id="intervention" required></textarea></div>`;
+  } else if (task.task_type === '依从性评估') {
+    // MMAS-8 用药依从性量表
+    formDiv.innerHTML = `
+      <div style="max-height: 400px; overflow-y: auto; padding-right: 8px;">
+        <p><strong>MMAS-8 用药依从性量表</strong>（请根据患者实际情况选择）</p>
+        <div class="form-group">
+          <label>1. 您是否有时忘记服药？</label>
+          <select id="q1" class="mmas-q"><option value="0">是 (0分)</option><option value="1">否 (1分)</option></select>
+        </div>
+        <div class="form-group">
+          <label>2. 在过去的2周内，是否有1天或几天您忘记服药？</label>
+          <select id="q2" class="mmas-q"><option value="0">是 (0分)</option><option value="1">否 (1分)</option></select>
+        </div>
+        <div class="form-group">
+          <label>3. 治疗期间，当您觉得症状加重或出现其他症状时，您是否未告知医生而自行减少药量？</label>
+          <select id="q3" class="mmas-q"><option value="0">是 (0分)</option><option value="1">否 (1分)</option></select>
+        </div>
+        <div class="form-group">
+          <label>4. 当您外出旅行或长时间离家时，您是否有时忘记随身携带药物？</label>
+          <select id="q4" class="mmas-q"><option value="0">是 (0分)</option><option value="1">否 (1分)</option></select>
+        </div>
+        <div class="form-group">
+          <label>5. 昨天您服用药物了吗？</label>
+          <select id="q5" class="mmas-q"><option value="1">是 (1分)</option><option value="0">否 (0分)</option></select>
+        </div>
+        <div class="form-group">
+          <label>6. 当您觉得自己的症状已经好转或消失时，您是否停止过服药？</label>
+          <select id="q6" class="mmas-q"><option value="0">是 (0分)</option><option value="1">否 (1分)</option></select>
+        </div>
+        <div class="form-group">
+          <label>7. 您觉得要坚持治疗计划有困难吗？</label>
+          <select id="q7" class="mmas-q"><option value="0">是 (0分)</option><option value="1">否 (1分)</option></select>
+        </div>
+        <div class="form-group">
+          <label>8. 您觉得要记起按时按量服药很难吗？</label>
+          <select id="q8">
+            <option value="1">从不 (1分)</option>
+            <option value="0.75">偶尔 (0.75分)</option>
+            <option value="0.5">有时 (0.5分)</option>
+            <option value="0.25">经常 (0.25分)</option>
+            <option value="0">所有时间 (0分)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>备注（可选）</label>
+          <textarea id="notes" rows="2" placeholder="补充说明..."></textarea>
+        </div>
+      </div>
+    `;
+  } else {
+    formDiv.innerHTML = `<p>确认完成该提醒？</p>`;
+  }
+  
+  modal.style.display = 'flex';
+  
+  document.getElementById('modalConfirm').onclick = async () => {
+    let extraData = {};
+    if (task.task_type === '随访') {
+      const sys = document.getElementById('systolic').value;
+      const dia = document.getElementById('diastolic').value;
+      const notes = document.getElementById('notes').value;
+      if (!sys || !dia) return alert('请填写血压值');
+      extraData = { systolic: sys, diastolic: dia, notes };
+    } else if (task.task_type === '血压未达标提醒') {
+      const intervention = document.getElementById('intervention').value;
+      if (!intervention) return alert('请填写干预措施');
+      extraData = { intervention };
+    } else if (task.task_type === '依从性评估') {
+      // 获取各题得分
+      const q1 = parseFloat(document.getElementById('q1').value);
+      const q2 = parseFloat(document.getElementById('q2').value);
+      const q3 = parseFloat(document.getElementById('q3').value);
+      const q4 = parseFloat(document.getElementById('q4').value);
+      const q5 = parseFloat(document.getElementById('q5').value);
+      const q6 = parseFloat(document.getElementById('q6').value);
+      const q7 = parseFloat(document.getElementById('q7').value);
+      const q8 = parseFloat(document.getElementById('q8').value);
+      const totalScore = q1 + q2 + q3 + q4 + q5 + q6 + q7 + q8;
+      let level = '';
+      if (totalScore === 8) level = '好';
+      else if (totalScore >= 6 && totalScore <= 7) level = '中等';
+      else level = '差';
+      const notes = document.getElementById('notes').value;
+      const details = `MMAS-8得分:${totalScore}分 (${level}), 详情: Q1=${q1},Q2=${q2},Q3=${q3},Q4=${q4},Q5=${q5},Q6=${q6},Q7=${q7},Q8=${q8}。备注:${notes}`;
+      extraData = { score: totalScore, level, details };
+    }
+    
+    const res = await fetch(`${API_BASE}/api/tasks/${task.id}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ extraData })
+    });
+    if (res.ok) {
+      alert('任务已完成');
+      closeModal('taskModal');
+      loadDashboard();
+    } else {
+      alert('操作失败');
+    }
+  };
+}
+
+async function loadTrend() {
+  const res = await fetch(`${API_BASE}/api/trend`);
+  const data = await res.json();
+  document.querySelector('.warning-summary strong').innerHTML = `未达标率 ${data.uncontrolledPercent + data.highRiskPercent}% <i class="fas fa-arrow-up"></i>`;
+  document.querySelector('.progress-fill.green').style.width = `${data.controlledPercent}%`;
+  document.querySelector('.progress-fill.red').style.width = `${data.uncontrolledPercent}%`;
+  document.querySelector('.progress-fill.orange').style.width = `${data.highRiskPercent}%`;
+  document.querySelector('.progress-list .progress-row:first-child .progress-value').innerHTML = `达标（<140/90） ${data.controlledPercent}% (${data.controlledCount}人)`;
+  document.querySelector('.progress-list .progress-row:nth-child(2) .progress-value').innerHTML = `未达标 ${data.uncontrolledPercent}% (${data.uncontrolledCount}人)`;
+  document.querySelector('.progress-list .progress-row:nth-child(3) .progress-value').innerHTML = `高危（≥160/100） ${data.highRiskPercent}% (${data.highRiskCount}人)`;
+}
+
+async function loadTopPatients() {
+  const res = await fetch(`${API_BASE}/api/patients/top-uncontrolled`);
+  const patients = await res.json();
+  const container = document.getElementById('top-patients-list');
+  if (!patients.length) { container.innerHTML = '暂无数据'; return; }
+  container.innerHTML = '';
+  patients.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'patient-item';
+    div.innerHTML = `<div><i class="fas fa-triangle-exclamation"></i> ${p.name}</div><div>${p.bp}</div><button class="action-btn" onclick="location.href='patient-detail.html?id=${p.id}'">查看</button>`;
+    container.appendChild(div);
+  });
+}
+
+async function loadMessages() {
+  const res = await fetch(`${API_BASE}/api/messages`);
+  const msgs = await res.json();
+  const container = document.getElementById('message-list');
+  if (!msgs.length) { container.innerHTML = '暂无消息'; return; }
+  container.innerHTML = '';
+  msgs.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'message-item';
+    div.innerHTML = `<div class="message-icon"><i class="fas fa-bell"></i></div><div class="message-text">${m.content}</div><div class="message-time">${m.time}</div>`;
+    container.appendChild(div);
+  });
+}
+
+async function loadDashboard() { await loadStats(); await loadTasks(); await loadTrend(); await loadTopPatients(); await loadMessages(); }
+
+// 新增患者
+async function addPatient() {
+  const name = document.getElementById('patName').value;
+  if (!name) return alert('姓名必填');
+  const res = await fetch(`${API_BASE}/api/patients`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, phone: document.getElementById('patPhone').value, gender: document.getElementById('patGender').value, birthDate: document.getElementById('patBirth').value, diagnosisDate: document.getElementById('patDiag').value })
+  });
+  if (res.ok) { alert('患者添加成功'); closeModal('addPatientModal'); loadDashboard(); }
+  else alert('添加失败');
+}
+
+// 录入血压
+async function addBloodPressure() {
+  const pid = document.getElementById('bpPatientId').value;
+  const sys = document.getElementById('bpSystolic').value;
+  const dia = document.getElementById('bpDiastolic').value;
+  if (!pid || !sys || !dia) return alert('请完整填写');
+  const res = await fetch(`${API_BASE}/api/blood-pressure`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ patientId: pid, systolic: sys, diastolic: dia, measuredAt: new Date() })
+  });
+  if (res.ok) { alert('血压录入成功'); closeModal('bpModal'); loadDashboard(); }
+  else alert('录入失败');
+}
+
+// 新增三个功能
+function showFollowupModal() { document.getElementById('followupModal').style.display = 'flex'; }
+async function saveFollowup() {
+  const pid = document.getElementById('followupPatientId').value;
+  const content = document.getElementById('followupContent').value;
+  if (!pid || !content) return alert('请填写完整');
+  const res = await fetch(`${API_BASE}/api/followups`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ patientId: pid, content })
+  });
+  if (res.ok) { alert('随访记录已保存'); closeModal('followupModal'); document.getElementById('followupPatientId').value = ''; document.getElementById('followupContent').value = ''; loadDashboard(); }
+  else alert('保存失败');
+}
+
+async function showPlanModal() { document.getElementById('planModal').style.display = 'flex'; await loadPlansList(); }
+async function loadPlansList() {
+  const pid = document.getElementById('planPatientId').value;
+  if (!pid) { document.getElementById('plansList').innerHTML = '<p>请输入患者ID查看计划</p>'; return; }
+  const res = await fetch(`${API_BASE}/api/followup-plans/${pid}`);
+  const plans = await res.json();
+  if (!plans.length) { document.getElementById('plansList').innerHTML = '<p>暂无计划</p>'; return; }
+  let html = '<ul>';
+  plans.forEach(p => { html += `<li>${p.plan_name}（${p.followup_type}，${p.scheduled_days}天后执行） <button onclick="deletePlan(${p.id})">删除</button></li>`; });
+  html += '</ul>';
+  document.getElementById('plansList').innerHTML = html;
+}
+async function deletePlan(id) {
+  if (!confirm('确定删除？')) return;
+  const res = await fetch(`${API_BASE}/api/followup-plans/${id}`, { method: 'DELETE' });
+  if (res.ok) { alert('已删除'); loadPlansList(); } else alert('失败');
+}
+async function savePlan() {
+  const pid = document.getElementById('planPatientId').value, name = document.getElementById('planName').value, type = document.getElementById('planType').value, days = document.getElementById('planDays').value, interval = document.getElementById('planInterval').value;
+  if (!pid || !name || !days) return alert('请填写完整');
+  const res = await fetch(`${API_BASE}/api/followup-plans`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ patientId: pid, planName: name, followupType: type, scheduledDays: days, repeatInterval: interval || null })
+  });
+  if (res.ok) { alert('计划已保存'); loadPlansList(); document.getElementById('planName').value = ''; document.getElementById('planDays').value = ''; document.getElementById('planInterval').value = ''; }
+  else alert('失败');
+}
+
+async function showLibraryModal() { document.getElementById('libraryModal').style.display = 'flex'; await loadLibraryList(); }
+async function loadLibraryList() {
+  const res = await fetch(`${API_BASE}/api/intervention-library`);
+  const items = await res.json();
+  if (!items.length) { document.getElementById('libraryList').innerHTML = '<p>暂无干预方案</p>'; return; }
+  let html = '<ul>';
+  items.forEach(item => { html += `<li><strong>${item.title}</strong>（${item.category}）<br>${item.content}<br><button onclick="deleteLibItem(${item.id})">删除</button></li><hr>`; });
+  html += '</ul>';
+  document.getElementById('libraryList').innerHTML = html;
+}
+async function deleteLibItem(id) {
+  if (!confirm('确定删除？')) return;
+  const res = await fetch(`${API_BASE}/api/intervention-library/${id}`, { method: 'DELETE' });
+  if (res.ok) { alert('已删除'); loadLibraryList(); } else alert('失败');
+}
+async function saveLibItem() {
+  const title = document.getElementById('libTitle').value, category = document.getElementById('libCategory').value, content = document.getElementById('libContent').value;
+  if (!title || !content) return alert('请填写完整');
+  const res = await fetch(`${API_BASE}/api/intervention-library`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, category, content })
+  });
+  if (res.ok) { alert('添加成功'); loadLibraryList(); document.getElementById('libTitle').value = ''; document.getElementById('libContent').value = ''; }
+  else alert('失败');
+}
+
+// 绑定事件
+document.getElementById('saveFollowupBtn').onclick = saveFollowup;
+document.getElementById('savePlanBtn').onclick = savePlan;
+document.getElementById('saveLibBtn').onclick = saveLibItem;
+document.getElementById('addPatientConfirm').onclick = addPatient;
+document.getElementById('bpConfirm').onclick = addBloodPressure;
+
+document.querySelectorAll('.quick-btn').forEach(btn => {
+  const action = btn.getAttribute('data-action');
+  if (action === 'addPatient') btn.onclick = () => document.getElementById('addPatientModal').style.display = 'flex';
+  else if (action === 'addBp') btn.onclick = () => document.getElementById('bpModal').style.display = 'flex';
+  else if (action === 'followup') btn.onclick = showFollowupModal;
+  else if (action === 'plan') btn.onclick = showPlanModal;
+  else if (action === 'library') btn.onclick = showLibraryModal;
+  else btn.onclick = () => alert('功能开发中');
+});
+
+// 侧边栏菜单跳转
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  const text = btn.innerText.trim();
+  if (text === '工作台') btn.onclick = () => location.href = '/';
+  else if (text === '患者管理') btn.onclick = () => location.href = 'patients.html';
+  else if (text === '随访管理') btn.onclick = () => location.href = 'followup_management.html';
+  else if (text === '血压监测') btn.onclick = () => location.href = 'bp_monitor.html';
+  else if (text === '评估与干预') btn.onclick = () => alert('评估与干预请使用工作台待办事项和干预方案库');
+  else if (text === '健康宣教') btn.onclick = () => location.href = 'health_education.html';
+  else if (text === '数据统计') btn.onclick = () => location.href = 'statistics.html';
+  else if (text === '系统设置') btn.onclick = () => alert('系统设置功能开发中');
+  else btn.onclick = () => alert('功能开发中');
+});
+
+setToday();
+loadDashboard();
+</script>
+</body>
+</html>
